@@ -115,6 +115,7 @@ class Observability:
             "task_id",
             "incident_id",
             "order_id",
+            "call_id",
             "model_run_id",
             "outcome",
         )
