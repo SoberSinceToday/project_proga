@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 from sqlalchemy import bindparam, text
-from sqlalchemy.engine import RowMapping
+from sqlalchemy.engine import URL, RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 
@@ -80,7 +80,9 @@ TERMINAL = {"issued", "canceled"}
 class Payments:
     """Persist order, payment state, certificate and correlation events on local disk."""
 
-    def __init__(self, database_url: str, cabinet: Cabinet, gateway: Gateway) -> None:
+    def __init__(
+        self, database_url: str | URL, cabinet: Cabinet, gateway: Gateway
+    ) -> None:
         """Accept the platform database URL and cabinet/provider dependencies."""
         self.engine = create_async_engine(database_url)
         if self.engine.dialect.name not in {"postgresql", "sqlite"}:
