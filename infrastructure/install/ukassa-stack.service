@@ -1,0 +1,15 @@
+[Unit]
+Description=UKassa PostgreSQL and observability stack
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/ukassa/infrastructure/install
+ExecStart=/usr/bin/env docker compose --env-file /etc/ukassa/platform.env up -d --wait
+ExecStop=/usr/bin/env docker compose --env-file /etc/ukassa/platform.env stop
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

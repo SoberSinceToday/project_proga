@@ -359,12 +359,29 @@ class Worker:
                 fact.model_dump(mode="json") for fact in facts
             ]
             try:
+                before, _ = await self.memory.get(chat_id, task.business_id, scope)
                 payload["conversation"] = await self.memory.prompt(
                     chat_id,
                     task.business_id,
                     scope,
                     json.dumps(prompt, ensure_ascii=False),
                 )
+                after, _ = await self.memory.get(chat_id, task.business_id, scope)
+                if after.compacted > before.compacted:
+
+                    def compacted(current: Task) -> Event:
+                        """Publish the compression count without including dialogue or summaries."""
+                        return event(
+                            current,
+                            "memory_compacted",
+                            {
+                                "previous_messages": before.compacted,
+                                "compacted_messages": after.compacted,
+                            },
+                            operation=operation,
+                        )
+
+                    await self.store.change(task.id, task.business_id, compacted)
             except (Conflict, MissingTask, Unavailable) as error:
                 # No role turn has been sent, so a user can safely retry after a memory failure.
                 raise Rejected("Conversation context could not be prepared") from error

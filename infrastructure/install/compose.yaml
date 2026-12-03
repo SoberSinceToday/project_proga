@@ -1,0 +1,75 @@
+name: ukassa-platform
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: control
+      POSTGRES_DB: control
+      POSTGRES_PASSWORD: ${CONTROL_DB_PASSWORD:?required}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - control-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "control"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    network_mode: host
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--web.listen-address=127.0.0.1:9090"]
+    volumes:
+      - ./telemetry/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+
+  loki:
+    image: grafana/loki:3.5.0
+    restart: unless-stopped
+    network_mode: host
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./telemetry/loki.yaml:/etc/loki/config.yaml:ro
+      - loki:/loki
+
+  tempo:
+    image: grafana/tempo:2.8.1
+    restart: unless-stopped
+    network_mode: host
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./telemetry/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo:/var/tempo
+
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.129.1
+    restart: unless-stopped
+    network_mode: host
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ./telemetry/otel.yaml:/etc/otel/config.yaml:ro
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_SERVER_ROOT_URL: ${OPERATIONS_GRAFANA_URL:-http://127.0.0.1:3000}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?required}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      OPERATIONS_ALERT_TOKEN: ${OPERATIONS_ALERT_TOKEN:?required}
+    volumes:
+      - ./telemetry/grafana:/etc/grafana/provisioning:ro
+      - grafana:/var/lib/grafana
+
+volumes:
+  control-db:
+  prometheus:
+  loki:
+  tempo:
+  grafana:

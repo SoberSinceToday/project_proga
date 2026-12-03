@@ -143,7 +143,11 @@ ROLE_INSTRUCTIONS: dict[Role, str] = {
         "verify its relevance, and revise the plan. Return only conclusions, criteria, sources and a brief rationale. "
         "Plan at least two independent branches when practical. Use opaque access keys for missing connections."
     ),
-    "architect": "Write implementable specifications, interfaces, error cases and validation for the assigned stage.",
+    "architect": (
+        "Write implementable specifications, interfaces, error cases and validation for the assigned stage. "
+        "For deployable projects coordinate the committed Dockerfile and .ukassa.json manifest, including a test "
+        "command, health path, and an HTTPS probe for each delivery criterion."
+    ),
     "developer": (
         "Implement the specification in the isolated project workspace assigned to this role. "
         "Use a branch per stage and an operation marker to recognize completed work. Return the actual revision."

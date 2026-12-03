@@ -1,0 +1,18 @@
+[Unit]
+Description=UKassa control process (%i)
+After=network-online.target docker.service ukassa-stack.service
+Wants=network-online.target
+Requires=ukassa-stack.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/ukassa
+EnvironmentFile=/etc/ukassa/platform.env
+ExecStart=/opt/ukassa/infrastructure/install/start-control.sh %i
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=40
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

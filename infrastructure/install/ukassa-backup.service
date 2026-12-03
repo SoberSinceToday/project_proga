@@ -1,0 +1,9 @@
+[Unit]
+Description=UKassa verified platform database archive
+Requires=ukassa-stack.service
+After=ukassa-stack.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/ukassa/infrastructure/install/backup-platform.sh
+UMask=0077

@@ -1,0 +1,5 @@
+-r ../infrastructure/requirements.txt
+croniter>=5,<7
+types-croniter
+prometheus-client>=0.21,<1
+tzdata>=2024.1
