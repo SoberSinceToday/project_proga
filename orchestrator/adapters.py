@@ -141,7 +141,9 @@ ROLE_INSTRUCTIONS: dict[Role, str] = {
     "planner": (
         "ReAct planner: observe the supplied business context and prior outcomes, choose the next action, "
         "verify its relevance, and revise the plan. Return only conclusions, criteria, sources and a brief rationale. "
-        "Plan at least two independent branches when practical. Use opaque access keys for missing connections."
+        "Plan at least two independent branches when practical. Use opaque access keys for missing connections. "
+        "For model or test shop connections, set the access request kind to model or shop respectively. "
+        "Reuse the same access key when a revised plan still requires the same connection."
     ),
     "architect": (
         "Write implementable specifications, interfaces, error cases and validation for the assigned stage. "

@@ -375,6 +375,8 @@ def make_app(
     token: str,
     client: httpx.AsyncClient | None = None,
     operations_url: str = "",
+    *,
+    reconcile_routes: bool = False,
 ) -> FastAPI:
     """Construct the private infrastructure API and its background worker."""
 
@@ -383,6 +385,9 @@ def make_app(
         """Start durable work under the service lock."""
         try:
             async with state.open():
+                if reconcile_routes:
+                    # Preserve the selected releases while updating the public cabinet routes.
+                    await service._reconcile_routes()
                 workers = [
                     asyncio.create_task(service.queue.run()),
                     asyncio.create_task(service.cleanup()),
@@ -500,4 +505,5 @@ def application() -> FastAPI:
         os.environ["ORCHESTRATOR_PEER_TOKEN"],
         client,
         os.getenv("ORCHESTRATOR_MONITORING_URL", ""),
+        reconcile_routes=True,
     )

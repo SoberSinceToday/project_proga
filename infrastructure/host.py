@@ -629,8 +629,10 @@ class Caddy:
             "{\n    admin 127.0.0.1:2019\n}\n"
             f"{self.cabinet} {{\n"
             "    handle /__ukassa_health {\n"
-            "        rewrite * /health\n        reverse_proxy 127.0.0.1:8092\n    }\n"
-            f"    handle {{\n        reverse_proxy 127.0.0.1:{self.upstream_port}\n    }}\n}}\n"
+            f"        rewrite * /health\n        reverse_proxy 127.0.0.1:{self.upstream_port}\n    }}\n"
+            "    @cabinet_public path / /assets/* /api/*\n"
+            f"    handle @cabinet_public {{\n        reverse_proxy 127.0.0.1:{self.upstream_port}\n    }}\n"
+            "    handle {\n        respond 404\n    }\n}\n"
         )
         return base + "".join(
             f"{hostname} {{\n    reverse_proxy 127.0.0.1:{port}\n}}\n"

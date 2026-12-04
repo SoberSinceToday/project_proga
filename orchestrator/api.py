@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from .adapters import CabinetHTTP, ExecutorHTTP, OpenClawRuntime
-from .memory import ChatMessage, Fact, Memory, OpenRouterMemoryModel, SourceCorrection
+from .memory import ChatMessage, Fact, Memory, MemoryQuery, MemoryView, OpenRouterMemoryModel, SourceCorrection
 from .models import (
     Clarification,
     ConnectionProvided,
@@ -39,8 +39,13 @@ class Service:
     async def clarify(self, task_id: UUID, business: str, note: Clarification) -> Task:
         """Queue a new plan version after the current role effects settle."""
 
-        def amend(task: Task) -> Event:
+        def amend(task: Task) -> Event | None:
             """Protect a public deployment from plan changes during publication."""
+            command = str(note.command_id) if note.command_id else None
+            if command is not None and command in task.clarification_commands:
+                if task.clarification_commands[command] != note.text:
+                    raise Conflict("Clarification ID already used for another message")
+                return None
             if (
                 task.status == "stopped"
                 or task.planning
@@ -53,6 +58,8 @@ class Service:
             ):
                 raise Conflict("Reconcile pending operations before revising")
             task.notes.append(note.text)
+            if command is not None:
+                task.clarification_commands[command] = note.text
             task.replanning = True
             task.error = None
             task.status = "working"
@@ -248,9 +255,9 @@ def make_app(
                 if existing.request != request:
                     raise Conflict("Task idempotency key was used with different input")
                 return snapshot(existing)
-        if request.chat_id:
-            memory = require_memory()
-            await memory.append(
+        if request.chat_id and worker.memory is not None:
+            # A cabinet may track a thread even when optional model memory is disabled.
+            await worker.memory.append(
                 request.chat_id,
                 x_business_id,
                 request.client_id,
@@ -278,7 +285,11 @@ def make_app(
         task_id: UUID, note: Clarification, x_business_id: Annotated[Key, Header()]
     ) -> Snapshot:
         """Queue a specification revision."""
-        return snapshot(await service.clarify(task_id, x_business_id, note))
+        task = await service.clarify(task_id, x_business_id, note)
+        if worker.memory is not None and task.request.chat_id and note.command_id:
+            await worker.memory.append(task.request.chat_id, task.business_id, task.request.client_id,
+                                       ChatMessage(id=note.command_id, role="user", content=note.text))
+        return snapshot(task)
 
     @app.post("/tasks/{task_id}/connections", dependencies=[Depends(authenticate)])
     async def connection(
@@ -378,6 +389,38 @@ def make_app(
         memory = require_memory()
         await memory.get(chat_id, x_business_id, x_client_id)
         return await memory.lookup(x_business_id, x_client_id, query, chat_id)
+
+    @app.get("/chats/{chat_id}/memory/manage", dependencies=[Depends(authenticate)])
+    async def memory_view(
+        chat_id: UUID, x_business_id: Annotated[Key, Header()],
+        x_client_id: Annotated[Key | None, Header()] = None,
+    ) -> MemoryView:
+        """Inspect sources and editable facts for an explicitly authorized chat."""
+        return await require_memory().inspect(chat_id, x_business_id, x_client_id)
+
+    @app.post("/chats/{chat_id}/memory/manage", dependencies=[Depends(authenticate)])
+    async def memory_search(
+        chat_id: UUID, query: MemoryQuery, x_business_id: Annotated[Key, Header()],
+        x_client_id: Annotated[Key | None, Header()] = None,
+    ) -> MemoryView:
+        """Search associated facts using a body instead of a logged query string."""
+        return await require_memory().inspect(chat_id, x_business_id, x_client_id, query.query)
+
+    @app.patch("/chats/{chat_id}/memory/facts/{fact_id}", status_code=204, dependencies=[Depends(authenticate)])
+    async def correct_fact(
+        chat_id: UUID, fact_id: UUID, correction: SourceCorrection,
+        x_business_id: Annotated[Key, Header()], x_client_id: Annotated[Key | None, Header()] = None,
+    ) -> None:
+        """Apply a scoped correction to a reusable fact."""
+        await require_memory().revise_fact(chat_id, x_business_id, x_client_id, fact_id, correction)
+
+    @app.delete("/chats/{chat_id}/memory/facts/{fact_id}", status_code=204, dependencies=[Depends(authenticate)])
+    async def delete_fact(
+        chat_id: UUID, fact_id: UUID,
+        x_business_id: Annotated[Key, Header()], x_client_id: Annotated[Key | None, Header()] = None,
+    ) -> None:
+        """Suppress a scoped fact without changing the historical transcript."""
+        await require_memory().revise_fact(chat_id, x_business_id, x_client_id, fact_id, None)
 
     def require_registry() -> Registry:
         """Return the project capability registry."""

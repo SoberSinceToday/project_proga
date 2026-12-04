@@ -5,7 +5,7 @@ import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal, Protocol
-from uuid import UUID
+from uuid import UUID, uuid5
 
 import httpx
 from pydantic import AwareDatetime, Field
@@ -43,6 +43,12 @@ class SourceCorrection(Contract):
     content: Text
 
 
+class MemoryQuery(Contract):
+    """Search recalled memory without placing user-entered terms in a URL."""
+
+    query: str = Field(default="", max_length=500)
+
+
 class Fact(Contract):
     """Potentially useful information with links to source messages."""
 
@@ -61,6 +67,30 @@ class Summary(Contract):
     facts: list[Fact] = Field(default_factory=list, max_length=12)
 
 
+class FactOverride(Contract):
+    """Keep a correction or deletion tied to the evidence that justified it."""
+
+    sources: list[UUID]
+    replacement: Fact | None = None
+
+
+class FactEntry(Fact):
+    """Expose a stable identifier for one editable fact in its source chat."""
+
+    id: UUID
+
+
+class MemoryView(Contract):
+    """Return editable sources, facts authored in this chat and recalled facts."""
+
+    business: Key
+    client: Key | None = None
+    sources: list[ChatMessage]
+    facts: list[FactEntry]
+    recalled: list[Fact]
+    pending: bool
+
+
 class Chat(Contract):
     """Private conversation state and its derived summaries."""
 
@@ -72,6 +102,37 @@ class Chat(Contract):
     long_term: Summary | None = None
     extracted: int = 0
     dirty: bool = False
+    revised_sources: set[UUID] = Field(default_factory=set)
+    fact_overrides: dict[UUID, FactOverride] = Field(default_factory=dict)
+
+
+def fact_identity(chat_id: UUID, fact: Fact) -> UUID:
+    """Use evidence and normalized claim text to give repeating facts a stable identity."""
+    attribution = json.dumps([fact.kind, fact.text.casefold(), sorted(map(str, fact.sources))])
+    return uuid5(chat_id, attribution)
+
+
+def active_facts(chat_id: UUID, chat: Chat, now: datetime) -> dict[UUID, Fact]:
+    """Apply explicit edits before showing facts or using them in another chat."""
+    facts: dict[UUID, Fact] = {}
+    aliases = {fact_identity(chat_id, edit.replacement) for edit in chat.fact_overrides.values()
+               if edit.replacement is not None}
+    for fact in chat.long_term.facts if chat.long_term else []:
+        identity = fact_identity(chat_id, fact)
+        if identity not in chat.fact_overrides and identity not in aliases:
+            facts[identity] = fact
+    facts.update({identity: change.replacement for identity, change in chat.fact_overrides.items()
+                  if change.replacement is not None})
+    sources = {message.id for message in chat.messages}
+    return {identity: fact for identity, fact in facts.items()
+            if (not fact.expires_at or fact.expires_at > now) and set(fact.sources) <= sources}
+
+
+def curated_summary(chat_id: UUID, chat: Chat, now: datetime) -> Summary:
+    """Build a previous summary containing only currently retained material."""
+    current = list(active_facts(chat_id, chat, now).values())[:12]
+    text = "\n".join(fact.text for fact in current)[:2400] or "No retained facts."
+    return Summary(summary=text, facts=current)
 
 
 # Tenant scope is indexed separately from the body for server-side retrieval.
@@ -245,6 +306,9 @@ class Memory:
             previous = next(
                 (item for item in chat.messages if item.id == message.id), None
             )
+            if message.id in chat.revised_sources:
+                # A delayed delivery must not restore a corrected or removed source.
+                return
             if previous:
                 if previous != message:
                     raise Conflict("Message ID was used with different content")
@@ -310,12 +374,51 @@ class Memory:
                 del chat.messages[position]
             else:
                 prior = chat.messages[position]
+                if prior.content == correction.content:
+                    return
                 chat.messages[position] = prior.model_copy(
                     update={"content": correction.content}
                 )
+            chat.revised_sources.add(message_id)
+            chat.fact_overrides = {identity: change for identity, change in chat.fact_overrides.items()
+                                   if message_id not in change.sources}
             chat.compact = chat.long_term = None
             chat.compacted = chat.extracted = 0
             chat.dirty = bool(chat.messages)
+            if await self._save(chat_id, chat, revision):
+                return
+        raise Conflict("Concurrent chat update; retry")
+
+    async def inspect(self, chat_id: UUID, business: str, client: str | None, query: str = "") -> MemoryView:
+        """Expose sources the cabinet can edit and the effective scoped facts."""
+        chat, _ = await self.get(chat_id, business, client)
+        facts = active_facts(chat_id, chat, datetime.now(UTC))
+        eligible = query or next((message.content for message in reversed(chat.messages) if message.role == "user"), "")
+        return MemoryView(business=chat.business, client=chat.client,
+                          sources=[message for message in chat.messages if message.role == "user"],
+                          facts=[FactEntry(id=identity, **fact.model_dump()) for identity, fact in facts.items()],
+                          recalled=await self.lookup(business, client, eligible, chat_id), pending=chat.dirty)
+
+    async def revise_fact(self, chat_id: UUID, business: str, client: str | None,
+                          fact_id: UUID, correction: SourceCorrection | None) -> None:
+        """Correct or suppress an active fact without extending its retention period."""
+        for _ in range(10):
+            chat, revision = await self.get(chat_id, business, client)
+            fact = active_facts(chat_id, chat, datetime.now(UTC)).get(fact_id)
+            if fact is None:
+                if correction is None:
+                    return
+                raise MissingTask
+            if correction and correction.content == fact.text:
+                return
+            alias = fact_identity(chat_id, fact)
+            if alias != fact_id:
+                chat.fact_overrides[alias] = FactOverride(sources=fact.sources)
+            chat.fact_overrides[fact_id] = FactOverride(sources=fact.sources, replacement=(
+                fact.model_copy(update={"text": correction.content}) if correction else None
+            ))
+            if chat.long_term is not None:
+                chat.long_term = curated_summary(chat_id, chat, datetime.now(UTC))
             if await self._save(chat_id, chat, revision):
                 return
         raise Conflict("Concurrent chat update; retry")
@@ -387,7 +490,10 @@ class Memory:
             return False
         start = chat.extracted
         batch = chat.messages[start : start + 12]
-        summary = await self._summarise(chat.long_term, batch, "long-term")
+        previous = chat.long_term
+        if previous is not None and chat.fact_overrides:
+            previous = curated_summary(chat_id, chat, datetime.now(UTC))
+        summary = await self._summarise(previous, batch, "long-term")
         deadline = datetime.now(UTC) + self.retention
         previous_deadlines = (
             {fact.text: fact.expires_at for fact in chat.long_term.facts}
@@ -402,6 +508,7 @@ class Memory:
         if (
             latest.extracted != start
             or latest.messages[start : start + len(batch)] != batch
+            or latest.fact_overrides != chat.fact_overrides
         ):
             return False
         latest.long_term = summary
@@ -434,8 +541,8 @@ class Memory:
         scope = or_(chats.c.client.is_(None), chats.c.client == client)
         async with self.store.engine.connect() as connection:
             rows = (
-                await connection.scalars(
-                    select(chats.c.body)
+                await connection.execute(
+                    select(chats.c.id, chats.c.body)
                     .where(
                         chats.c.business == business,
                         scope,
@@ -449,10 +556,9 @@ class Memory:
         collected: dict[str, Fact] = {}
         now = datetime.now(UTC)
         for row in rows:
-            chat = Chat.model_validate(row)
-            for fact in chat.long_term.facts if chat.long_term else []:
-                if not fact.expires_at or fact.expires_at > now:
-                    collected.setdefault(fact.text.casefold(), fact)
+            chat = Chat.model_validate(row.body)
+            for fact in active_facts(UUID(row.id), chat, now).values():
+                collected.setdefault(fact.text.casefold(), fact)
         return sorted(
             collected.values(),
             key=lambda item: -len(words.intersection(item.text.casefold().split())),

@@ -75,6 +75,7 @@ class Clarification(Contract):
     """A revision request from the owner."""
 
     text: Text
+    command_id: UUID | None = None
 
 
 class ConnectionProvided(Contract):
@@ -90,6 +91,7 @@ class AccessRequest(Contract):
 
     key: Key
     prompt: Text
+    kind: Literal["model", "shop"] | None = None
 
 
 class Criterion(Contract):
@@ -279,6 +281,7 @@ class Task(Contract):
     status: Status = "working"
     context: BusinessContext | None = None
     notes: list[Text] = Field(default_factory=list)
+    clarification_commands: dict[str, Text] = Field(default_factory=dict)
     provided: dict[Key, UUID] = Field(default_factory=dict)
     input_events: dict[str, ConnectionProvided] = Field(default_factory=dict)
     plan: Plan | None = None

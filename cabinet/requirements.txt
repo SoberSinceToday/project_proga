@@ -1,0 +1,2 @@
+-r ../operations/requirements.txt
+cryptography>=44,<50

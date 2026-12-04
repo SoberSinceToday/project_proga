@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from infrastructure.host import Caddy, DockerHost, Process
 from infrastructure.resources import Capabilities, Invocation
 from infrastructure.service import Infrastructure, make_app
-from infrastructure.spec import Command, Health, Manifest, Registration, Release, Scope
+from infrastructure.spec import Command, Health, Manifest, Registration, Release, Scope, Selection
 from infrastructure.state import State
 from orchestrator.models import ResourceSpec
 
@@ -123,6 +123,29 @@ def test_failed_verification_restores_previous_route(tmp_path: Path) -> None:
             assert set(host.discarded) == {"candidate"}
 
     asyncio.run(scenario())
+
+
+def test_start_reconciles_current_routes_from_state(tmp_path: Path) -> None:
+    """When the installed executor restarts, restore only the selected deployment routes."""
+    state = State(sqlite_url(tmp_path), "infrastructure", 31)
+    scope = Scope(business_id="acme", project_id="shop")
+    project = Registration(**scope.model_dump(), repository=tmp_path)
+    router = Router()
+    client = httpx.AsyncClient()
+    service = Infrastructure(state, VerifyHost(client, tmp_path), router, [project], "apps.example.test")
+
+    async def store_release() -> None:
+        """Persist a deployment before booting a fresh executor lifespan."""
+        async with state.open():
+            release = Release(**scope.model_dump(), id="current", container="app", ingress="proxy", image="app-image",
+                              port=18080, hostname="shop.apps.example.test", manifest=Manifest(test=["pytest"]))
+            await service.releases.save(f"{scope.key}/{release.id}", release)
+            await service.selection.save(scope.key, Selection(current=release.id))
+
+    asyncio.run(store_release())
+    with TestClient(make_app(state, service, "fixture-token", client, reconcile_routes=True)) as app:
+        assert app.get("/health").status_code == 200
+        assert router.routes == [["current"]]
 
 
 async def repository(process: Process, path: Path, with_db: bool) -> str:

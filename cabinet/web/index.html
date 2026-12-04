@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Личный кабинет бизнеса</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/heading-help.js" defer></script>
+  <script src="/assets/cabinet.js" defer></script>
+  <script src="/assets/chat.js" defer></script>
+  <script src="/assets/monitoring.js" defer></script>
+  <script src="/assets/commerce.js" defer></script>
+  <script src="/assets/memory.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="/" aria-label="ЮKassa — личный кабинет">
+        <span class="brand-name">ЮKassa</span>
+        <span>Личный кабинет</span>
+      </a>
+      <div id="account" class="account" hidden>
+        <span id="demo-mode" class="muted" hidden>Деморежим</span>
+        <span id="identity"></span><button class="quiet" id="logout" type="button">Выйти</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="sign-in" class="panel sign-in" hidden aria-labelledby="sign-in-title">
+      <h1 id="sign-in-title" data-help="Войдите с учётной записью владельца, сотрудника или покупателя.">Вход в кабинет</h1>
+      <form id="login" method="post">
+        <label>Email<input name="email" type="email" autocomplete="username" required></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="256"></label>
+        <button>Войти</button>
+      </form>
+    </section>
+    <div id="workspace" class="workspace" hidden>
+      <aside class="sidebar" aria-label="Бизнесы">
+        <h2 data-help="Выберите бизнес, чтобы открыть его настройки и заказы.">Бизнесы</h2>
+        <nav id="businesses" aria-label="Выбор бизнеса"></nav>
+        <form id="new-business" class="compact" hidden>
+          <label>Название нового бизнеса<input name="name" maxlength="120" required></label>
+          <button class="quiet">Добавить бизнес</button>
+        </form>
+        <a id="installation-link" href="#installation" hidden>Состояние платформы</a>
+      </aside>
+      <div class="content">
+        <h1 id="business-title" data-help="Здесь открывается кабинет выбранного бизнеса. Доступные действия зависят от вашей роли.">Настройки бизнеса</h1>
+        <details id="installation" class="panel" hidden>
+          <summary data-help="Администратор может проверить, доступны ли кабинет, задачи агента, публикация, мониторинг и платежи.">Состояние платформы</summary>
+          <p id="installation-status" role="status"></p>
+          <ul id="installation-services" class="records"></ul>
+          <button id="installation-refresh" type="button" class="quiet">Обновить состояние служб</button>
+        </details>
+        <div id="limited" class="panel" hidden>
+          <p id="limited-text"></p>
+          <button id="exit-test" class="quiet" type="button" hidden>Вернуться к роли владельца</button>
+        </div>
+        <section id="commerce" class="panel" hidden aria-labelledby="commerce-title">
+          <h2 id="commerce-title" data-help="Откройте заказ, чтобы посмотреть оплату, назначить сотрудника или ответить покупателю.">Заказы и платежи</h2>
+          <div class="actions project-tools">
+            <label id="commerce-project-field">Проект<select id="commerce-project"></select></label>
+            <button id="commerce-refresh" class="quiet" type="button">Обновить</button>
+          </div>
+          <p id="commerce-status" class="project-result" role="status"></p>
+          <div id="commerce-store" hidden>
+            <h3 data-help="Выберите сертификат и оформите заказ по указанной цене.">Каталог</h3><ul id="commerce-catalogue" class="records"></ul>
+          </div>
+          <div class="commerce-layout">
+            <div><h3 id="orders-title" data-help="Откройте заказ, чтобы посмотреть его статус и переписку.">Заказы</h3><ul id="order-list" class="records"></ul></div>
+            <div id="order-detail" hidden>
+              <p id="order-status" class="project-result" role="status"></p>
+              <div id="order-summary" class="project-result"></div>
+              <div class="order-dialogue">
+                <h3 data-help="Уточните детали заказа или условия использования сертификата в переписке.">Диалог по заказу</h3><ol id="order-messages" class="records"></ol>
+                <form id="order-message" method="post">
+                  <label>Сообщение<textarea name="text" rows="3" maxlength="8000" required></textarea></label>
+                  <button>Отправить</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div id="settings" hidden>
+          <nav class="section-nav" aria-label="Разделы настроек">
+            <a href="#chat">Чат</a><a href="#projects">Проекты</a><a href="#schedules">Регулярные задачи</a>
+            <a href="#incidents">Инциденты</a><a href="#observability">Наблюдаемость</a><a href="#commerce">Заказы и платежи</a>
+            <a href="#connections">Подключения</a><a href="#materials">Данные бизнеса</a><a href="#access">Доступ</a>
+          </nav>
+          <section id="chat" class="panel" aria-labelledby="chat-title">
+            <h2 id="chat-title" data-help="Опишите задачу бизнеса, например запуск продажи сертификатов, и следите за планом и проверками.">Чат с агентом</h2>
+            <div class="chat-layout">
+              <div>
+                <h3 data-help="Откройте прошлый чат с его задачей или начните новый.">Чаты бизнеса</h3>
+                <button id="new-chat" class="quiet" type="button">Новый чат</button>
+                <ul id="chat-list" class="records"></ul>
+              </div>
+              <div>
+                <p id="chat-status" class="muted" role="status" aria-live="polite"></p>
+                <form id="chat-create" method="post">
+                  <label>Проект<select name="project_id" required></select></label>
+                  <label>Контекст памяти<select name="client_id"></select></label>
+                  <label>Результат<select name="mode"><option value="release">Публикация</option><option value="sandbox">Проверка в песочнице</option></select></label>
+                  <label>Задача для бизнеса<textarea name="request" rows="4" maxlength="8000" required placeholder="Например, запустить продажу подарочных сертификатов на сайте"></textarea></label>
+                  <button>Запустить задачу</button>
+                </form>
+                <div id="chat-thread" hidden>
+                  <p id="chat-memory-scope" class="muted"></p>
+                  <ol id="chat-messages" class="records"></ol>
+                  <button id="chat-resubmit" class="quiet" type="button" hidden>Отправить сохранённый запрос</button>
+                  <details id="chat-memory" class="compact" hidden>
+                    <summary data-help="Сохраняйте итоги чата и управляйте фактами, которые агент сможет использовать в следующих задачах.">Память агента</summary>
+                    <div class="actions project-tools">
+                      <button id="memory-finish" class="quiet" type="button">Сохранить итоги чата в память</button>
+                      <button id="memory-refresh" class="quiet" type="button">Обновить</button>
+                    </div>
+                    <p id="memory-status" class="project-result" role="status"></p>
+                    <div id="memory-content" hidden>
+                      <h3 data-help="Посмотрите, из каких сообщений агент взял сведения, и исправьте или удалите источник.">Источники памяти</h3><ul id="memory-sources" class="records"></ul>
+                      <h3 data-help="Проверьте, что агент запомнил из этого чата. Факт можно исправить или удалить.">Факты из этого чата</h3><ul id="memory-facts" class="records"></ul>
+                      <form id="memory-edit" class="editor" method="post" hidden>
+                        <label>Исправленный текст<textarea name="text" rows="3" required maxlength="8000"></textarea></label>
+                        <div class="actions"><button>Сохранить исправление</button><button type="button" class="quiet" id="memory-cancel">Отмена</button></div>
+                      </form>
+                      <h3 data-help="Найдите сведения, которые доступны из других чатов в выбранном контексте памяти.">Вспомненное из других чатов</h3>
+                      <form id="memory-search" method="post">
+                        <label>Слова для поиска фактов<input name="query" maxlength="500"></label>
+                        <button class="quiet">Найти</button>
+                      </form>
+                      <ul id="memory-recalled" class="records"></ul>
+                    </div>
+                  </details>
+                  <div id="chat-task" hidden>
+                    <h3 id="task-state" data-help="Статус показывает, выполняется ли задача, ждёт ли она вашего ответа или уже завершена."></h3>
+                    <p id="task-activity" class="muted"></p>
+                    <div id="task-plan"></div>
+                    <div id="task-inputs"></div>
+                    <div class="actions">
+                      <button id="task-trace" type="button" class="quiet" hidden>Открыть трейс задачи</button>
+                      <button id="task-schedule" type="button" class="quiet">Запланировать повторение</button>
+                      <button id="task-stop" type="button" class="quiet" hidden>Остановить задачу</button>
+                      <button id="task-verify" type="button" class="quiet" hidden>Повторить проверку</button>
+                    </div>
+                    <form id="chat-note" class="compact" method="post" hidden>
+                      <label>Уточнение<textarea name="text" rows="3" maxlength="8000" required></textarea></label>
+                      <button>Отправить уточнение</button>
+                    </form>
+                    <details class="compact">
+                      <summary data-help="Посмотрите, как менялся план, когда агент запрашивал доступ и чем закончились этапы.">История событий</summary>
+                      <ol id="task-events" class="records"></ol>
+                    </details>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section id="connections" class="panel" aria-labelledby="connection-title">
+            <h2 id="connection-title" data-help="Настройте модель агента и тестовый магазин ЮKassa для выбранного бизнеса.">Подключения</h2>
+            <section class="setup-progress" aria-label="Мастер настройки бизнеса">
+              <h3 data-help="Посмотрите, какие данные сохранены, и перейдите к следующему шагу настройки.">Мастер настройки бизнеса</h3>
+              <ol id="setup-steps" class="records"></ol>
+              <button id="setup-next" type="button" class="quiet" hidden>Следующий шаг</button>
+            </section>
+            <div class="columns">
+              <form id="model" method="post">
+                <h3 data-help="Укажите идентификатор модели и ключ OpenRouter, который разрешено использовать для этого бизнеса.">Модель OpenRouter</h3>
+                <p id="model-state" class="muted"></p>
+                <label>Идентификатор модели<input name="model" maxlength="200" required></label>
+                <label>Ключ API<input name="api_key" type="password" maxlength="4096" autocomplete="new-password" required></label>
+                <button>Сохранить модель</button>
+              </form>
+              <form id="shop" method="post">
+                <h3 data-help="Сохраните ID и ключ тестового магазина, чтобы проверить оплату сертификатов.">Тестовый магазин ЮKassa</h3>
+                <p id="shop-state" class="muted"></p>
+                <label>ID магазина<input name="shop_id" maxlength="80" required></label>
+                <label>Секретный ключ<input name="secret_key" type="password" maxlength="4096" autocomplete="new-password" required></label>
+                <button>Сохранить магазин</button>
+              </form>
+            </div>
+          </section>
+          <section id="materials" class="panel" aria-labelledby="materials-title">
+            <h2 id="materials-title" data-help="Добавьте документы для агента, сертификаты для витрины и правила продажи или использования.">Данные бизнеса</h2>
+            <div class="columns">
+              <div><h3 data-help="Добавьте описание услуг или инструкции, на которые агент сможет опираться в задачах.">Документы</h3><ul id="documents" class="records"></ul></div>
+              <div><h3 data-help="Задайте название, описание и цену сертификата. Активные позиции видны покупателям.">Каталог</h3><ul id="catalogue" class="records"></ul></div>
+              <div><h3 data-help="Запишите условия бизнеса, например срок действия сертификата и порядок его использования.">Правила</h3><ul id="rules" class="records"></ul></div>
+            </div>
+            <form id="source" class="editor">
+              <h3 id="source-title" data-help="Заполните поля для документа, позиции каталога или правила и сохраните запись.">Добавить запись</h3>
+              <label>Тип записи<select name="kind"><option value="document">Документ</option><option value="catalogue">Позиция каталога</option><option value="rule">Правило</option></select></label>
+              <label>Название<input name="title" maxlength="120" required></label>
+              <label id="file-field">Загрузить .txt или .md<input type="file" id="file" accept=".txt,.md,text/plain,text/markdown"></label>
+              <label>Текст<textarea name="content" rows="4" maxlength="7900" required></textarea></label>
+              <div id="price-fields" class="columns" hidden>
+                <label>Цена в рублях<input name="price" type="number" min="0.01" max="1000000000" step="0.01"></label>
+                <label class="check"><input type="checkbox" name="active" checked> Доступна для заказа</label>
+              </div>
+              <div class="actions"><button>Сохранить запись</button><button type="button" class="quiet" id="cancel-edit" hidden>Отменить редактирование</button></div>
+            </form>
+          </section>
+          <section id="projects" class="panel" aria-labelledby="project-title">
+            <h2 id="project-title" data-help="Выберите проект бизнеса, чтобы посмотреть его публикацию или открыть опубликованный сайт.">Проекты и развёртывания</h2>
+            <div class="actions project-tools">
+              <label>Проект<select id="monitor-project"></select></label>
+              <button id="monitor-refresh" class="quiet" type="button">Обновить состояние</button>
+            </div>
+            <h3 data-help="Посмотрите, какая версия проекта опубликована и доступна ли она.">Текущий релиз</h3>
+            <div id="release-current" class="project-result" aria-live="polite"></div>
+            <form id="new-project" class="compact"><label>Название проекта<input name="name" maxlength="120" required></label><button class="quiet">Добавить проект</button></form>
+          </section>
+          <section id="schedules" class="panel" aria-labelledby="schedule-title">
+            <h2 id="schedule-title" data-help="Настройте повторяющиеся задачи выбранного проекта и проверяйте историю запусков.">Регулярные задачи</h2>
+            <p id="schedule-status" class="project-result" role="status"></p>
+            <ul id="schedule-list" class="records"></ul>
+            <div id="schedule-history" class="project-result" aria-live="polite"></div>
+            <form id="schedule-editor" class="editor" method="post">
+              <h3 id="schedule-editor-title" data-help="Укажите действие, время запуска и порядок работы при пропуске или пересечении запусков.">Создать расписание</h3>
+              <div class="columns">
+                <label>Идентификатор<input name="name" maxlength="80" placeholder="daily-health" required></label>
+                <label>Выражение Cron<input name="cron" value="0 9 * * *" required></label>
+                <label>Часовой пояс IANA<input name="timezone" placeholder="Europe/Moscow" maxlength="128" required></label>
+                <label>Действие<select name="kind"><option value="health">Проверка доступности</option><option value="error_review">Проверка ошибок</option><option value="agent_task">Задача агенту</option><option value="backup">Резервная копия проекта</option></select></label>
+                <label>Пропущенные запуски<select name="miss"><option value="coalesce">Один запуск за все пропуски</option><option value="skip">Пропустить</option><option value="replay">Выполнить пропущенные</option></select></label>
+                <label>Пересечение запусков<select name="overlap"><option value="skip">Пропустить новый запуск</option><option value="queue">Поставить в очередь</option><option value="parallel">Выполнить параллельно</option></select></label>
+              </div>
+              <label id="schedule-request" hidden>Запрос агенту<textarea name="request" rows="3" maxlength="8000"></textarea></label>
+              <label class="check"><input type="checkbox" name="enabled" checked> Расписание активно</label>
+              <div class="actions"><button>Сохранить расписание</button><button type="button" class="quiet" id="schedule-cancel" hidden>Отменить редактирование</button></div>
+            </form>
+          </section>
+          <section id="incidents" class="panel" aria-labelledby="incident-title">
+            <h2 id="incident-title" data-help="Посмотрите сбои выбранного проекта, ход восстановления и результат проверки.">Инциденты</h2>
+            <p id="incident-status" class="project-result" role="status"></p>
+            <ul id="incident-list" class="records"></ul>
+            <div id="incident-detail" class="project-result" aria-live="polite"></div>
+          </section>
+          <section id="observability" class="panel" aria-labelledby="observability-title">
+            <h2 id="observability-title" data-help="Откройте трейс задачи, платежа или сбоя, чтобы посмотреть связанные события проекта.">Наблюдаемость</h2>
+            <form id="trace-search" method="post">
+              <label>Идентификатор трейса<input name="trace_id" maxlength="36" required></label>
+              <button>Открыть трейс</button>
+            </form>
+            <div id="trace-result" class="project-result" aria-live="polite"></div>
+          </section>
+          <section id="access" class="panel" aria-labelledby="access-title">
+            <h2 id="access-title" data-help="Выдайте доступ к выбранному бизнесу и проверьте, что видит сотрудник или покупатель.">Доступ</h2>
+            <div class="columns">
+              <div><h3 data-help="Посмотрите, у кого есть доступ, и откройте кабинет в тестовой роли участника.">Участники и тестовые роли</h3><ul id="members" class="records"></ul></div>
+              <form id="new-member" method="post">
+                <h3 data-help="Создайте учётную запись сотрудника для работы с назначенными заказами или покупателя для оформления заказов.">Добавить участника</h3>
+                <label>Email<input name="email" type="email" autocomplete="off" required></label>
+                <label>Пароль для входа<input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+                <label>Роль<select name="role"><option value="employee">Сотрудник</option><option value="buyer">Покупатель</option></select></label>
+                <button>Создать учётную запись</button>
+              </form>
+            </div>
+            <details id="business-audit" class="compact">
+              <summary data-help="Проверьте, кто и в какой роли менял настройки, оформлял или назначал заказы.">Журнал действий и тестовых ролей</summary>
+              <p id="audit-status" role="status"></p>
+              <ul id="audit-list" class="records"></ul>
+              <button id="audit-refresh" type="button" class="quiet">Обновить журнал</button>
+            </details>
+          </section>
+        </div>
+      </div>
+    </div>
+    <noscript>Для работы кабинета требуется JavaScript.</noscript>
+  </main>
+</body>
+</html>
