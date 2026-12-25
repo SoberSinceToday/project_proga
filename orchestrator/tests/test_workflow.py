@@ -4,12 +4,14 @@ import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from sqlalchemy.exc import OperationalError
 
 from orchestrator.adapters import ExecutorHTTP, Unavailable
 from orchestrator.api import Service, make_app
@@ -28,6 +30,41 @@ from orchestrator.models import (
 from orchestrator.store import Store
 from orchestrator.worker import Worker
 from orchestrator.workflow import snapshot
+
+
+def test_dispatch_recovers_after_database_outage(tmp_path: Path) -> None:
+    """A transient database failure does not terminate the dispatch loop."""
+
+    async def scenario() -> None:
+        store = Store(db_url(tmp_path))
+        worker = Worker(store, Cabinet(), Roles(), Execution(), poll_interval=0.001)
+        resumed = asyncio.Event()
+
+        async def healthy_tick() -> None:
+            """Signal that the next dispatch pass ran successfully."""
+            resumed.set()
+
+        attempts = 0
+
+        async def tick() -> None:
+            """Simulate a failed database connection followed by recovery."""
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                raise OperationalError("select", {}, Exception("offline"))
+            await healthy_tick()
+
+        worker.tick = AsyncMock(side_effect=tick)  # type: ignore[method-assign]
+        dispatch = asyncio.create_task(worker.run())
+        try:
+            await asyncio.wait_for(resumed.wait(), timeout=2)
+            assert not dispatch.done() and attempts >= 2
+        finally:
+            dispatch.cancel()
+            await asyncio.gather(dispatch, return_exceptions=True)
+            await store.engine.dispose()
+
+    asyncio.run(scenario())
 
 
 class Cabinet:

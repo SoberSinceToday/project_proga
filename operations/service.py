@@ -551,7 +551,7 @@ class Operations:
             )
 
     async def _events(self, deployment: Deployment) -> None:
-        """Import typed summaries, never copying chat, model, tool or payment bodies."""
+        """Import typed summaries, never copying chat, model or tool bodies."""
         task_id = deployment.task_id
         assert task_id is not None
         try:

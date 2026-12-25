@@ -6,6 +6,8 @@ import logging
 from uuid import UUID
 
 from pydantic import ValidationError
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from .adapters import ContextProvider, Executor, Rejected, RoleRuntime, Unavailable
 from .memory import Memory
@@ -60,7 +62,11 @@ class Worker:
         """Keep taking asynchronous scheduling passes until shutdown."""
         try:
             while True:
-                await self.tick()
+                try:
+                    await self.tick()
+                except (OperationalError, PoolTimeout) as error:
+                    # A temporary database outage must not permanently stop dispatch.
+                    logger.warning("Dispatch database unavailable (%s)", type(error).__name__)
                 await asyncio.sleep(self.interval)
         finally:
             # Cancellation preserves outstanding operation IDs for reconciliation after restart.
