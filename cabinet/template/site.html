@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{name}}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#401c22;background:#faf5eb;font:18px/1.5 Georgia,serif}
+main{display:grid;grid-template-columns:1fr 1fr;min-height:100svh}article{display:flex;flex-direction:column;justify-content:space-between;padding:5vw;gap:3rem}
+header{font:600 13px system-ui;letter-spacing:.19em;text-transform:uppercase}h1{font:normal clamp(48px,7vw,120px)/1 Georgia;letter-spacing:-.05em;margin:0;overflow-wrap:anywhere}
+p{font-size:clamp(21px,2vw,34px);max-width:22em}a{display:inline-block;background:#541e29;color:white;padding:14px 26px;border-radius:40px;text-decoration:none;font:16px system-ui}
+img{height:100%;width:100%;object-fit:cover;min-height:0;position:absolute}figure{margin:0;position:relative}footer{font:16px system-ui;overflow-wrap:anywhere}
+@media(max-width:720px){main{display:block}article{padding:8vw;gap:2rem}figure{height:60vh}}
+</style>
+<main><article><header>Цветочная мастерская</header><section><h1>{{name}}</h1><p>{{offer}}</p><a href="{{bot}}">Спросить бота о заказе ↗</a></section><footer>{{contact}}</footer></article>
+<figure><img src="/flowers.png" alt="Букет из пионов и ранункулюсов"></figure></main></html>

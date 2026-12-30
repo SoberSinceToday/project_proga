@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мастерская · Кабинет бизнеса</title>
+<link rel="stylesheet" href="/assets/style.css"><script defer src="/assets/chat.js"></script>
+</head>
+<body>
+<header><div><strong>Мастерская</strong><span>Кабинет бизнеса</span><button id="new" hidden>Новый проект</button></div></header>
+<main>
+<section aria-labelledby="title">
+<h1 id="title">Чат с агентом</h1>
+<div id="history" aria-live="polite"></div>
+<form>
+<label for="prompt">Задача для агента</label>
+<textarea id="prompt" required maxlength="8000" rows="4" placeholder="Опишите, что нужно создать и где разместить"></textarea>
+<button id="send">Отправить</button>
+</form>
+<p role="alert" id="error"></p>
+</section>
+<aside>
+<h2>Проект</h2>
+<p id="status" role="status">Ожидает вашего задания</p>
+<ul id="steps"></ul>
+<div id="links" hidden>
+<a id="site" target="_blank" rel="noopener">Открыть сайт ↗</a>
+<a id="bot" target="_blank" rel="noopener">Проверить бота ↗</a>
+</div>
+</aside>
+</main>
+</body></html>

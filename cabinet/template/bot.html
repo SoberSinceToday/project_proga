@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{name}} · Тест бота</title>
+<style>
+body{margin:auto;max-width:680px;background:#e7eef5;color:#102d43;font:16px/1.5 system-ui;padding:20px}
+header,form{background:white;padding:20px;border-radius:16px}h1{margin:0;font-size:24px}small{color:#405b76}
+p{background:white;border-radius:16px 16px 16px 0;padding:14px 18px;width:fit-content;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{margin-left:auto;background:#c9e6ff;border-radius:16px 16px 0 16px}button,input{font:inherit;padding:12px;border-radius:10px;border:1px solid #73899b}
+button{background:#0962ad;color:white;cursor:pointer}form{display:flex;gap:8px;flex-wrap:wrap}input{flex:1;min-width:100px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}nav button{background:white;color:#124b79}
+</style>
+<header><h1>{{name}}</h1><small>Telegram · локальный тест бота</small></header>
+<section id="messages" aria-live="polite"></section>
+<nav><button>/start</button><button>/price</button><button>/contact</button></nav>
+<form><input aria-label="Сообщение" maxlength="1000" required placeholder="Введите сообщение"><button>Отправить</button></form>
+<script>
+const input=document.querySelector('input'), form=document.querySelector('form')
+function add(value, side){
+  const line=document.createElement('p')
+  line.className=side
+  line.textContent=value
+  document.querySelector('#messages').append(line)
+  line.scrollIntoView({block:'nearest'})
+}
+form.onsubmit=async event=>{
+  event.preventDefault()
+  const text=input.value
+  input.value=''
+  add(text,'me')
+  try{
+    const result=await fetch('/bot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:{text}})})
+    if(!result.ok) throw Error()
+    add((await result.json()).text,'bot')
+  }catch{add('Ошибка подключения. Повторите запрос.','bot')}
+}
+document.querySelectorAll('nav button').forEach(button=>button.onclick=()=>{
+  input.value=button.textContent
+  form.requestSubmit()
+})
+</script></html>
