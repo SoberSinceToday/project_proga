@@ -8,6 +8,23 @@ p{background:white;border-radius:16px 16px 16px 0;padding:14px 18px;width:fit-co
 .me{margin-left:auto;background:#c9e6ff;border-radius:16px 16px 0 16px}button,input{font:inherit;padding:12px;border-radius:10px;border:1px solid #73899b}
 button{background:#0962ad;color:white;cursor:pointer}form{display:flex;gap:8px;flex-wrap:wrap}input{flex:1;min-width:100px}
 nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}nav button{background:white;color:#124b79}
+*{box-sizing:border-box}
+html{min-height:100%;background:#f5efe6}
+body{background:transparent;color:#44202a;padding:clamp(12px,3vw,28px);max-width:740px}
+header{display:grid;grid-template-columns:58px 1fr;column-gap:16px;align-items:center;border-bottom:1px solid #d6c6ba;background:transparent;padding:16px 0 24px;border-radius:0}
+header:before{content:"";grid-row:span 2;align-self:start;width:58px;height:58px;background:url(/flowers.png) center/cover;border-radius:50%}
+h1{font:normal 30px Georgia,serif;letter-spacing:-.04em;overflow-wrap:anywhere}
+small{color:#78594d}
+section:empty:after{content:"Нажмите /start, чтобы познакомиться с мастерской";display:block;text-align:center;padding:15vh 15px;color:#67463e}
+.me,button{background:#591f30;color:white}
+button,nav button,input{border:0;border-radius:24px;padding:12px 18px}
+button:hover{background:#762f46}
+nav button{color:#591f30;border:1px solid #c9aea2;background:transparent}
+nav button:hover{background:#fff}
+form{padding:9px;border-radius:30px}
+form input{width:0;min-width:80px;color:inherit}
+:focus-visible{outline:3px solid #a34a24;outline-offset:2px}
+@media(max-width:450px){nav button{padding:10px 13px}form input{padding:8px}h1{font-size:26px}}
 </style>
 <header><h1>{{name}}</h1><small>Telegram · локальный тест бота</small></header>
 <section id="messages" aria-live="polite"></section>

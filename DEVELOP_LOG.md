@@ -1,5 +1,9 @@
 # История разработки
 
+## 2026-12-30 — feat: redesign studio and add project history
+
+В [кабинете](cabinet/DEVELOP_LOG.md) можно открыть прошлый проект. Обновлены витрина, чат бота и [снимки двух сценариев](docs/demo/README.md).
+
 ## 2026-12-30 — feat: launch website and Telegram bot from local cabinet
 
 Добавлен [кабинет](cabinet/DEVELOP_LOG.md) для проверки маршрута от чата до сайта и бота в Docker. [Демонстрация](docs/demo/README.md) включает два проекта и мобильные экраны. Проверки Ruff и mypy прошли. В базовом наборе pytest пройдены 12 тестов, 2 стендовых пропущены.

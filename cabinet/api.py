@@ -7,10 +7,11 @@ from uuid import UUID
 import httpx
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy import select
 
 from orchestrator.api import Service, make_app
 from orchestrator.models import Clarification, CreateTask, Task
-from orchestrator.store import Store
+from orchestrator.store import Store, events, tasks
 from orchestrator.worker import Worker
 from orchestrator.workflow import snapshot
 
@@ -52,9 +53,32 @@ def application():
 
     @app.get("/assets/{name}")
     async def asset(name: str):
-        if name not in {"chat.js", "style.css"}:
+        if name not in {"chat.js", "style.css", "valley.png"}:
             raise HTTPException(404)
         return FileResponse(WEB / name)
+
+    @app.get("/studio")
+    async def projects():
+        """List the owner's latest conversations using their creation events."""
+        query = (
+            select(tasks.c.body)
+            .join(events, events.c.task_id == tasks.c.id)
+            .where(tasks.c.business_id == OWNER, events.c.sequence == 1)
+            .order_by(events.c.body["occurred_at"].as_string().desc())
+            .limit(50)
+        )
+        async with store.engine.connect() as connection:
+            rows = await connection.scalars(query)
+            return [
+                {
+                    "id": row["id"],
+                    "title": row["notes"][-1].split(";")[0]
+                    if row["notes"]
+                    else row["request"]["request"],
+                    "status": row["status"],
+                }
+                for row in rows
+            ]
 
     @app.post("/studio")
     async def start(note: Clarification):

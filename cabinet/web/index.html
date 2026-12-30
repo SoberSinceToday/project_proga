@@ -6,21 +6,32 @@
 <link rel="stylesheet" href="/assets/style.css"><script defer src="/assets/chat.js"></script>
 </head>
 <body>
-<header><div><strong>Мастерская</strong><span>Кабинет бизнеса</span><button id="new" hidden>Новый проект</button></div></header>
+<header>
+<a class="brand" href="/"><i aria-hidden="true">✳</i>Мастерская</a>
+<nav>
+<button id="projects"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v11Z"/></svg>Мои проекты</button>
+<button id="new" hidden>＋ Новый проект</button>
+</nav>
+</header>
 <main>
-<section aria-labelledby="title">
-<h1 id="title">Чат с агентом</h1>
-<div id="history" aria-live="polite"></div>
+<section>
+<div id="intro">
+<h1>Что создадим <em>сегодня?</em></h1>
+<p>Запустите сайт и Telegram-бота для вашей цветочной мастерской</p>
+</div>
+<div id="history" role="log" aria-label="Диалог с агентом"></div>
 <form>
-<label for="prompt">Задача для агента</label>
-<textarea id="prompt" required maxlength="8000" rows="4" placeholder="Опишите, что нужно создать и где разместить"></textarea>
-<button id="send">Отправить</button>
+<textarea id="prompt" aria-label="Задача для агента" required maxlength="8000" rows="3" placeholder="Расскажите, что нужно вашему бизнесу…"></textarea>
+<div class="tools"><span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>Сайт</span>
+<span><svg viewBox="0 0 24 24"><path d="M2 11 22 3l-4 18-7-6-4 3v-5Zm5 2L22 3"/></svg>Telegram-бот</span>
+<button id="send" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div>
 </form>
 <p role="alert" id="error"></p>
+<div id="examples"><button id="sample">✧ &nbsp; Подставить пример</button><button id="help">Как это работает?</button></div>
 </section>
-<aside>
+<aside hidden>
 <h2>Проект</h2>
-<p id="status" role="status">Ожидает вашего задания</p>
+<p id="status" role="status"></p>
 <ul id="steps"></ul>
 <div id="links" hidden>
 <a id="site" target="_blank" rel="noopener">Открыть сайт ↗</a>
@@ -28,4 +39,11 @@
 </div>
 </aside>
 </main>
+<dialog aria-labelledby="heading"><button id="close" aria-label="Закрыть">×</button><h2 id="heading"></h2>
+<div id="list"></div>
+<ol id="guide">
+<li>Опишите сайт и бота для цветочной мастерской. Можно начать с примера.</li>
+<li>В ответ на вопрос агента укажите название, предложение с ценой и контакт через точку с запятой.</li>
+<li>Агент соберёт проект по шаблону и запустит его в локальном Docker. После проверки откроются ссылки на сайт и тестовый чат бота.</li>
+</ol></dialog>
 </body></html>
