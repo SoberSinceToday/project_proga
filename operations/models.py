@@ -127,6 +127,7 @@ class Telemetry(Scope):
     task_id: UUID | None = None
     incident_id: UUID | None = None
     order_id: UUID | None = None
+    call_id: UUID | None = None
     model_run_id: UUID | None = None
     duration_ms: int = Field(default=0, ge=0)
     export_pending: bool = True
